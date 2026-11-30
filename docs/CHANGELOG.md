@@ -190,4 +190,4 @@
   - `export_assignments.py`（+15 / -5）、`tests/test_export_assignments.py`（+70 / -1）、`docs/CHANGELOG.md`。
   - 本地作业目录 `6-261130/2.py` 至 `8.py`。
 
-- **Git 提交** 待提交。
+- **Git 提交** `633fb70 fix: export all problems in a course unit`，已推送至 `origin/main`。
