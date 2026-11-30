@@ -208,4 +208,4 @@
   - `export_assignments.py`、`tests/test_launcher.py`、`.gitignore`、`README.md`、`docs/CHANGELOG.md`。
   - 本地忽略文件 `credentials.local.json` 和 `memory/`。
 
-- **Git 提交** 待提交。
+- **Git 提交** `207f555 feat: automate training platform login from local credentials`，已推送至 `origin/main`。
