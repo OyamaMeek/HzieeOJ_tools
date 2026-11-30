@@ -80,14 +80,23 @@ def export_unit(page, course_url, requested, assignments):
     print(f"正在导出 {unit_name}", flush=True)
     unit_title = page.get_by_text(unit_name, exact=True)
     card = unit_title.locator("xpath=ancestor::div[.//tr][1]")
+    progress = card.get_by_text("进度", exact=True).locator("xpath=following-sibling::span[1]")
+    progress = progress.filter(has_text=re.compile(r"^\s*[0-9]+\s*/\s*[0-9]+\s*$"))
+    total = int(progress.inner_text(timeout=15000).split("/", 1)[1])
+    task_rows = card.locator("tr:has(> td + td)")
+    try:
+        expect(task_rows).to_have_count(total, timeout=15000)
+    except AssertionError as error:
+        raise ValueError(f"U{unit:02d} 的题目列表应有 {total} 题，实际载入 {task_rows.count()} 题") from error
+
     rows = []
-    for row in card.locator("tr:has(> td)").all():
+    for row in task_rows.all():
         cells = row.locator("td")
         number = cells.nth(0).inner_text().strip()
         if re.fullmatch(r"[1-9][0-9]*", number):
             title = cells.nth(1).inner_text().strip()
             rows.append((int(number), title, row))
-    if not rows or [number for number, _, _ in rows] != list(range(1, len(rows) + 1)):
+    if not rows or [number for number, _, _ in rows] != list(range(1, total + 1)):
         raise ValueError(f"U{unit:02d} 的题目序号缺失或不连续")
 
     created = 0
@@ -104,9 +113,10 @@ def export_unit(page, course_url, requested, assignments):
         popup = popup_event.value
         try:
             popup.wait_for_url(detail_url)
-            popup.get_by_text(title, exact=True).wait_for()
-            body = popup.locator('[id^="w-e-textarea-"][contenteditable="false"]')
-            expect(body).to_have_text(re.compile(r"\S"), use_inner_text=True, timeout=15000)
+            heading = popup.get_by_text(title, exact=True)
+            heading.wait_for()
+            body = heading.locator("xpath=../..").locator('[id^="w-e-textarea-"]')
+            expect(body).to_have_text(re.compile(r"[^\s\u200b\ufeff]"), use_inner_text=True, timeout=15000)
             saved = write_problem(target, title, body.inner_text().strip("\r\n"))
         finally:
             popup.close()

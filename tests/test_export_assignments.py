@@ -2,10 +2,13 @@ import ast
 import subprocess
 import sys
 import unittest
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from export_assignments import parse_course_url, select_unit, write_problem
+from playwright.sync_api import sync_playwright
+
+from export_assignments import export_unit, parse_course_url, select_unit, write_problem
 
 
 class ExportAssignmentsTest(unittest.TestCase):
@@ -34,6 +37,72 @@ class ExportAssignmentsTest(unittest.TestCase):
             select_unit(titles, 6)
         with self.assertRaisesRegex(ValueError, "没有.*单元"):
             select_unit([], None)
+
+    def test_exports_complete_unit_and_reads_the_editor_in_the_problem_section(self):
+        course_url = parse_course_url("https://training.example/dashboard/myProject?courseId=123")
+        first_row = "<tr><td>1</td><td>第一题</td><td><a>查看</a></td></tr>"
+        second_row = """<tr><td>2</td><td>第二题</td>
+            <td><a onclick="window.open('/taskDetail')">开始任务</a></td></tr>"""
+        case_inputs = [
+            (
+                "题目行延迟加载",
+                f'''<script>
+                setTimeout(() => document.querySelector('tbody').insertAdjacentHTML(
+                    'beforeend', {second_row!r}), 1500);
+                </script>''',
+                '<div id="w-e-textarea-1" contenteditable="false">题面正文</div>',
+                "",
+            ),
+            (
+                "题面区域可编辑",
+                second_row,
+                '''<div id="w-e-textarea-1" contenteditable="true">&#xfeff;</div>
+                <script>
+                setTimeout(() => document.getElementById('w-e-textarea-1').textContent = '题面正文', 500);
+                </script>''',
+                '<div id="w-e-textarea-2" contenteditable="false">答题区内容</div>',
+            ),
+        ]
+        scratch = Path(__file__).resolve().parents[1] / ".work"
+        scratch.mkdir(exist_ok=True)
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(channel="chrome", headless=True)
+            try:
+                for scenario, row_markup, editor, other_section in case_inputs:
+                    with self.subTest(scenario=scenario), TemporaryDirectory(dir=scratch) as work:
+                        assignments = Path(work)
+                        page = browser.new_page()
+                        try:
+                            page.context.route(
+                                "**/dashboard/myProject?*",
+                                lambda route: route.fulfill(
+                                    content_type="text/html; charset=utf-8",
+                                    body=f"""<div><span>U12 测试单元</span>
+                                    <div><span>进度</span><span>0/2</span></div>
+                                    <table><tbody>{first_row}{row_markup}</tbody></table></div>""",
+                                ),
+                            )
+                            page.context.route(
+                                "**/taskDetail",
+                                lambda route: route.fulfill(
+                                    content_type="text/html; charset=utf-8",
+                                    body=f"<div><div><span>第二题</span></div>{editor}</div>{other_section}",
+                                ),
+                            )
+                            destination = assignments / f"12-{date.today():%y%m%d}"
+                            destination.mkdir()
+                            existing = destination / "1.py"
+                            existing.write_text("answer = 42\n", encoding="utf-8")
+                            export_unit(page, course_url, None, assignments)
+                            self.assertEqual(sorted(p.name for p in destination.iterdir()), ["1.py", "2.py"])
+                            self.assertEqual(existing.read_text(encoding="utf-8"), "answer = 42\n")
+                            self.assertEqual(
+                                (destination / "2.py").read_text(encoding="utf-8"), "# 第二题\n# 题面正文\n"
+                            )
+                        finally:
+                            page.context.close()
+            finally:
+                browser.close()
 
     def test_writes_problem_comment_and_preserves_existing_file(self):
         title = "整数求和"

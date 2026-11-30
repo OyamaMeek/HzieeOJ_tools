@@ -172,3 +172,22 @@
   - 被 Git 忽略的本地 `config.local.json` 和 `memory/`。
 
 - **Git 提交**：`e8e113e feat: read course URL from local JSON config`，已普通推送至 `origin/main`。
+
+---
+
+## [2026-11-30 23:33] 修复今日题目导出不完整
+
+- **需求/问题描述**
+  > 今天只获取到 1 题，修复导出并补齐缺题。
+
+- **实际实现的功能与改动**
+  - 按课程卡片显示的总题数等待列表加载，检查题号完整后导出。
+  - 在详情标题所在区域读取题面，兼容只读和可编辑的题面编辑器。
+  - 在登录后的课程页核对全部 8 题，补齐本地 `6-261130/2.py` 至 `8.py`，保留已有的 `1.py`。
+  - 真实 Chrome 回归测试覆盖延迟出现的题目行和可编辑题面。15 项 unittest、Shell 语法检查和 diff 检查通过。
+
+- **涉及文件**
+  - `export_assignments.py`（+15 / -5）、`tests/test_export_assignments.py`（+70 / -1）、`docs/CHANGELOG.md`。
+  - 本地作业目录 `6-261130/2.py` 至 `8.py`。
+
+- **Git 提交** 待提交。
