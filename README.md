@@ -34,11 +34,27 @@ cd HzieeOJ_tools
   --course-url 'https://training.example/dashboard/myProject?courseId=123'
 ```
 
-将示例路径换为你的 `assignments` 目录，并从浏览器复制「我的实训」页完整地址填入 `--course-url`。脚本会打开独立的 Chrome 窗口。如终端提示登录，在该窗口登录后回到终端按回车。
+将示例路径换为你的 `assignments` 目录，并从浏览器复制「我的实训」页完整地址填入 `--course-url`。
 
 脚本每次选择课程列表里编号最大的 U 单元，生成 `assignments/单元号-YYMMDD/题号.py`。可用 `--unit 5` 指定 U05。重跑时保留同名文件，继续生成缺少的文件。
 
 生成的标题和题面注释每行最多 35 个字符（包含 `# ` 前缀），超出时自动换行。中文、英文、空格均按单个字符计数，保留原有缩进和换行，省略空白行。
+
+## 自动登录
+
+在项目根目录创建 `credentials.local.json`，填写实训平台登录使用的账号和密码。`origin` 填课程地址的协议、主机和端口。例如，课程地址以 `https://training.example/` 开头时，可这样填写。
+
+```json
+{
+  "origin": "https://training.example",
+  "username": "你的账号",
+  "password": "你的密码"
+}
+```
+
+双击 `run.command` 或通过命令行运行时，脚本会在同一平台的登录页提交凭据，登录成功后继续导出原课程。账号文件缺失、账号和密码均留空，或自动登录未成功时，在打开的 Chrome 窗口手动登录，然后回到终端按回车。
+
+`credentials.local.json` 以明文保存账号密码，已加入 Git 忽略规则。请仅保存在本机。
 
 ## 测试
 

@@ -191,3 +191,21 @@
   - 本地作业目录 `6-261130/2.py` 至 `8.py`。
 
 - **Git 提交** `633fb70 fix: export all problems in a course unit`，已推送至 `origin/main`。
+
+---
+
+## [2026-11-30 23:39] 使用本地账号配置自动登录
+
+- **需求/问题描述**
+  > 增加存放账号密码的配置文件，启动时自动登录实训平台。
+
+- **实际实现的功能与改动**
+  - 创建被 Git 忽略的 `credentials.local.json` 并预填现有平台来源，账号和密码留空。双击启动和命令行入口共用自动登录流程，登录成功后继续导出原课程。
+  - 仅在平台来源匹配时提交凭据。账号配置缺失、留空或自动登录未成功时保留手动登录。
+  - 核对真实平台表单，用本地 Chrome 测试登录后导出、跨来源跳转、拒绝登录和不完整配置。19 项 unittest、Shell 语法、diff 及账号文件权限和 Git 忽略检查通过。实际账号登录未验证。
+
+- **涉及文件**
+  - `export_assignments.py`、`tests/test_launcher.py`、`.gitignore`、`README.md`、`docs/CHANGELOG.md`。
+  - 本地忽略文件 `credentials.local.json` 和 `memory/`。
+
+- **Git 提交** 待提交。

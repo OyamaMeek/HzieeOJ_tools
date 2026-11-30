@@ -1,4 +1,5 @@
 import argparse
+import json
 import re
 from datetime import date
 from pathlib import Path
@@ -25,6 +26,68 @@ def parse_course_url(value):
     except ValueError:
         pass
     raise argparse.ArgumentTypeError("请提供包含 courseId 的课程列表地址")
+
+
+def url_origin(url):
+    default_port = 443 if url.scheme == "https" else 80
+    return url.scheme, url.hostname, default_port if url.port is None else url.port
+
+
+def read_credentials():
+    path = Path(__file__).with_name("credentials.local.json")
+    try:
+        config = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except ValueError:
+        raise ValueError(f"{path.name} 必须是有效的 UTF-8 JSON 文件") from None
+    if not isinstance(config, dict):
+        raise ValueError(f"{path.name} 必须包含一个 JSON 对象")
+
+    username = config.get("username", "")
+    password = config.get("password", "")
+    if username == password == "":
+        return None
+    if not isinstance(username, str) or not username.strip() or not isinstance(password, str) or not password:
+        raise ValueError(f"{path.name} 中的 username 和 password 必须同时填写为非空字符串")
+
+    origin = config.get("origin")
+    if isinstance(origin, str):
+        try:
+            url = urlsplit(origin)
+            if (
+                url.scheme in ("http", "https") and url.hostname and url.username is None
+                and url.port != 0 and url.path in ("", "/") and not url.query and not url.fragment
+            ):
+                return url_origin(url), username, password
+        except ValueError:
+            pass
+    raise ValueError(f"{path.name} 中的 origin 必须是实训平台的来源地址（协议、主机和端口）")
+
+
+def try_automatic_login(page, course_url, unit_titles, credentials):
+    if credentials is None:
+        return False
+    trusted_origin, username, password = credentials
+    login_url = urlsplit(page.url)
+    if login_url.path != "/login" or url_origin(login_url) != trusted_origin or url_origin(course_url) != trusted_origin:
+        return False
+
+    try:
+        page.locator('input[type="text"]').fill(username, timeout=5000)
+        page.locator('input[type="password"]').fill(password, timeout=5000)
+        page.locator("a").filter(has_text=re.compile(r"^\s*登\s*录\s*$")).click(timeout=5000)
+        page.wait_for_url(
+            lambda value: url_origin(urlsplit(value)) == trusted_origin and urlsplit(value).path != "/login",
+            wait_until="domcontentloaded",
+            timeout=10000,
+        )
+        page.goto(course_url.geturl(), wait_until="domcontentloaded")
+        unit_titles.first.wait_for(timeout=5000)
+    except Error:
+        print("自动登录未成功。", flush=True)
+        return False
+    return True
 
 
 def write_problem(target, title, body):
@@ -63,7 +126,7 @@ def select_unit(titles, requested):
     return unit, units[unit]
 
 
-def export_unit(page, course_url, requested, assignments):
+def export_unit(page, course_url, requested, assignments, credentials=None):
     origin = course_url._replace(path="", query="", fragment="").geturl()
     detail_url = re.compile(rf"^{re.escape(origin)}/taskDetail(?:[?#]|$)", re.IGNORECASE)
     unit_titles = page.get_by_text(UNIT_TITLE)
@@ -71,9 +134,10 @@ def export_unit(page, course_url, requested, assignments):
     try:
         unit_titles.first.wait_for(timeout=5000)
     except TimeoutError:
-        input("请在打开的 Chrome 中登录，并确认课程可以访问。完成后按回车继续：")
-        page.goto(course_url.geturl(), wait_until="domcontentloaded")
-        unit_titles.first.wait_for()
+        if not try_automatic_login(page, course_url, unit_titles, credentials):
+            input("请在打开的 Chrome 中登录，并确认课程可以访问。完成后按回车继续：")
+            page.goto(course_url.geturl(), wait_until="domcontentloaded")
+            unit_titles.first.wait_for()
 
     unit, unit_name = select_unit(unit_titles.all_inner_texts(), requested)
     destination = assignments / f"{unit}-{date.today():%y%m%d}"
@@ -138,10 +202,11 @@ def main():
         parser.error(f"作业目录不存在：{args.assignments}")
 
     try:
+        credentials = read_credentials()
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="chrome", headless=False)
             try:
-                export_unit(browser.new_page(), args.course_url, args.unit, args.assignments.resolve())
+                export_unit(browser.new_page(), args.course_url, args.unit, args.assignments.resolve(), credentials)
             finally:
                 browser.close()
     except (Error, OSError, ValueError, EOFError) as error:
