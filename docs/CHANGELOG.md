@@ -224,4 +224,4 @@
 - **涉及文件**
   - `credentials.example.json`、`README.md`、`docs/CHANGELOG.md`。
 
-- **Git 提交** 待提交。
+- **Git 提交** `3cbb122 docs: add login credentials example`，已推送至 `origin/main`。
