@@ -42,15 +42,7 @@ cd HzieeOJ_tools
 
 ## 自动登录
 
-在项目根目录创建 `credentials.local.json`，填写实训平台登录使用的账号和密码。`origin` 填课程地址的协议、主机和端口。例如，课程地址以 `https://training.example/` 开头时，可这样填写。
-
-```json
-{
-  "origin": "https://training.example",
-  "username": "你的账号",
-  "password": "你的密码"
-}
-```
+如果项目根目录还没有 `credentials.local.json`，将 [credentials.example.json](credentials.example.json) 复制为 `credentials.local.json`。已有本地文件时直接编辑。将 `origin` 填为课程地址的协议、主机和端口，并填写 `username`（账号）和 `password`（密码）。
 
 双击 `run.command` 或通过命令行运行时，脚本会在同一平台的登录页提交凭据，登录成功后继续导出原课程。账号文件缺失、账号和密码均留空，或自动登录未成功时，在打开的 Chrome 窗口手动登录，然后回到终端按回车。
 

@@ -209,3 +209,19 @@
   - 本地忽略文件 `credentials.local.json` 和 `memory/`。
 
 - **Git 提交** `207f555 feat: automate training platform login from local credentials`，已推送至 `origin/main`。
+
+---
+
+## [2026-11-30 23:46] 添加账号配置示例
+
+- **需求/问题描述**
+  > 创建自动登录账号配置示例。
+
+- **实际实现的功能与改动**
+  - 添加包含平台来源、账号和密码占位值的 `credentials.example.json`，在 README 说明如何复制和填写。
+  - 在隔离目录确认导出器能读取复制后的示例，Git 忽略规则及 diff 检查通过。
+
+- **涉及文件**
+  - `credentials.example.json`、`README.md`、`docs/CHANGELOG.md`。
+
+- **Git 提交** 待提交。
